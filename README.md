@@ -122,15 +122,17 @@ To prevent local agent rules, temporary workspace files, and implementation logs
 
 ### 1. Standard Mode (Complex Features & Migrations)
 
-1. **Design & Iterate:** Collaborate with the **Parent Agent** in `ad-parent`. It checks global ADRs via `gh` CLI and drafts the full architecture plan under the Parent User Story.
-2. **Accept Plan:** Only upon your explicit acceptance, the Parent Agent:
+1. **Design & Iterate (`PLANNING`):** Collaborate with the **Parent Agent** in `ad-parent`. It checks global ADRs via `gh` CLI and drafts the plan under the Parent User Story. While you iterate, `implementation.md` stays in `PLANNING`.
+2. **Accept Plan (`READY_TO_IMPLEMENT`):** Only upon your explicit acceptance, the Parent Agent:
    - **Posts the master design** as a comment on the Parent User Story (`<JIRA-PARENT-ID>`).
    - **Reads the template** at `ad-parent/.claude/implementation_template.md` and creates `{repository}/.claude/implementations/<JIRA-SUBTASK-ID>-<keyword>/` with `implementation.md` (all 5 sections) plus supporting specs (e.g., `swagger.yaml`).
-3. **Child Execution:** You open the target submodule's DevContainer and ask the **Child Agent** to execute the plan (Mode A). It works via TDD and logs progress in Sections 2, 4 and 5.
-4. **Review Loop:** When the Child finishes, ask the Parent to review. It reads Sections 4 & 5, inspects the modified files and audits them against the black-box contracts and ADRs.
-   - **Issues found:** the Parent appends a `📤 Parent Orchestrator (Review)` entry to Section 5. The Child picks it up as high-priority work and answers with a `📩 Child Container` entry. Repeat until approved.
-   - **Approved:** the Parent appends an approval note to Section 5.
-5. **Closure:** The Parent posts the completed log (Sections 2, 4 and 5) as a closing comment on the Technical Subtask and syncs progress to the Parent User Story.
+   - **Moves the status to `READY_TO_IMPLEMENT`**, which is the gate the Child waits for.
+3. **Child Execution (`IN_PROGRESS`):** You open the target submodule's DevContainer and ask the **Child Agent** to execute the plan (Mode A). It moves to `IN_PROGRESS`, works via TDD and logs progress in Sections 2, 4 and 5. If it hits an impediment it moves to `BLOCKED` and returns to `IN_PROGRESS` once resolved. With tests green and the PR draft ready it moves to `READY_FOR_REVIEW`.
+4. **Review Loop:** Ask the Parent to review. It reads Sections 4 & 5, inspects the modified files and audits them against the black-box contracts and ADRs.
+   - **Issues found:** `CHANGES_REQUESTED`, with actionable findings in Section 5. The Child fixes them via TDD. If only some items are done or it needs a clarification, it replies in Section 5 and the status stays `CHANGES_REQUESTED`; once **all** items are addressed it moves back to `READY_FOR_REVIEW` and the Parent re-reviews. Repeat until approved.
+   - **Approved:** `APPROVED` (architecture-level quality gate passed).
+5. **Manual Testing (`MANUAL_TESTING`):** You validate the change live. If you find failures, the status goes back to `CHANGES_REQUESTED`.
+6. **Closure (`COMPLETED`):** The Parent posts the completed log (Sections 2, 4 and 5) as a closing comment on the Technical Subtask, syncs progress to the Parent User Story and sets `COMPLETED`.
 
 > The Parent never runs `docker`, so the hand-off to the Child is always triggered by you.
 
@@ -149,7 +151,7 @@ To prevent local agent rules, temporary workspace files, and implementation logs
 
 ## 📄 The `implementation.md` Contract
 
-Every planned task is a folder, `.claude/implementations/<JIRA-SUBTASK-ID>-<keyword>/`, whose `implementation.md` follows the template structure strictly:
+Every planned task is a folder, `.claude/implementations/<JIRA-SUBTASK-ID>-<keyword>/`, whose `implementation.md` follows the template structure strictly, starting with a header that carries the current `Status` and `Last Updated (Europe/Madrid)`:
 
 | Section | Owner | Content |
 | --- | --- | --- |
@@ -157,9 +159,62 @@ Every planned task is a folder, `.claude/implementations/<JIRA-SUBTASK-ID>-<keyw
 | 2. Technical Requirements & Tasks | Parent writes, Child ticks `[x]` | Task checklist |
 | 3. Black-Box Use Cases, Test Contracts & Artifacts | Parent | Inputs/outputs, co-located specs, applicable ADRs |
 | 4. Container Agent Execution Log | Child | Execution summary, modified files, step log, PR description & commit message |
-| 5. Inter-Agent Communication Thread | Both | Review feedback and replies, one entry per message |
+| 5. Inter-Agent Communication Thread | Both | Status-change audit trail, review feedback and replies, one entry per message |
 
 Paths inside the plan are always repository-relative (container perspective); the Parent uses the `{repository}/` prefix only on the host.
+
+### Status Lifecycle
+
+The `Status` in the `implementation.md` header is the single source of truth for who acts next. Only the statuses below are allowed; agents must never invent others (`DONE`, `IMPLEMENTED`, ...).
+
+```text
+[PLANNING]  Parent drafts / you review the strategy
+   │
+   ▼
+[READY_TO_IMPLEMENT]  You approve the plan
+   │
+   ▼
+[IN_PROGRESS]  Child starts the TDD cycle
+   │   ▲
+   ▼   │
+[BLOCKED]  Child / external impediment
+   │
+   ▼
+[READY_FOR_REVIEW]  Child: tests green, PR draft ready  ◄──┐
+   │                                                         │
+   ▼                                                         │
+[CHANGES_REQUESTED]  Parent or you: discrepancies or bugs ───┘
+   │                 (Child fixes ALL items ──► READY_FOR_REVIEW)
+   ▼ (when the Parent approves from READY_FOR_REVIEW)
+[APPROVED]  Parent: architecture quality gate passed
+   │
+   ▼
+[MANUAL_TESTING]  You: live validation ──► failures: [CHANGES_REQUESTED]
+   │
+   ▼
+[COMPLETED]  Synced and closed in Jira
+```
+
+| Status | Set by | Meaning |
+| --- | --- | --- |
+| `PLANNING` | Parent | Plan being drafted or iterated; the Child must not touch code |
+| `READY_TO_IMPLEMENT` | Parent (on your approval) | Plan approved; the Child may start |
+| `IN_PROGRESS` | Child | TDD cycle running |
+| `BLOCKED` | Child | Unresolvable issue or missing spec; reason logged in Section 5 |
+| `READY_FOR_REVIEW` | Child | Tests passing, Section 4 and PR draft updated; also used after ALL review feedback is addressed |
+| `CHANGES_REQUESTED` | Parent (or you after manual testing) | Review findings listed in Section 5 |
+| `APPROVED` | Parent | Architecture and contract tests verified |
+| `MANUAL_TESTING` | You | Live validation |
+| `COMPLETED` | Parent | Manual testing passed; closed in Jira |
+
+**Turn-taking rules:** each agent reads the header `Status` before acting. The Child works only in `READY_TO_IMPLEMENT`, `IN_PROGRESS`, `BLOCKED` (once resolved) and `CHANGES_REQUESTED`; the Parent reviews only from `READY_FOR_REVIEW`. While feedback is only partially addressed, the status stays `CHANGES_REQUESTED` and the Child replies in Section 5 (e.g., to ask the Parent for a clarification). `MANUAL_TESTING` and its outcomes (`CHANGES_REQUESTED` or `COMPLETED`) are only logged by the Parent when you tell it so. Questions from the Child while it is in `CHANGES_REQUESTED` or `BLOCKED` are answered by the Parent with a Section 5 entry that does **not** change the status. Every transition updates the header (`Status`, `Last Updated`) and adds the Section 5 entry.
+
+**Audit trail:** every status change is recorded in Section 5 as a PR-style entry, with the previous status:
+
+```text
+> 📩 **Child Container** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: IN_PROGRESS)
+> TDD cycle complete. Contract tests passing. Ready for orchestrator review.
+```
 
 ### Timestamps
 
@@ -178,8 +233,9 @@ Timestamps are never guessed. The Parent uses the host clock (`date +"%Y-%m-%d %
 
 ### Execution Safety
 
+- **Status Gate:** The Child never touches code while the plan is in `PLANNING`; it starts only once the status is `READY_TO_IMPLEMENT`. See [Status Lifecycle](#status-lifecycle).
 - **Strict TDD:** Production code is never written before tests (Red -> Green -> Refactor), as mandated by ADR.
-- **Live-Reload Preservation:** Refactoring strictly follows **Add -> Migrate -> Remove** to avoid crashing active development servers (`uvicorn`, `django`, etc.) mid-task.
+- **Live-Reload Preservation:** Refactoring strictly follows **Add -> Migrate -> Remove** in every mode, one step at a time, so the code is importable after every edit. Renaming, moving or deleting something that is still imported or referenced is forbidden in a single step (it breaks the live-reload server and the container): the Child adds the new version, migrates all usages, verifies, and only then removes the unused code.
 - **Contract Integrity:** Tests validate observable input/output contracts defined in `implementation.md` or `swagger.yaml`. Agents are forbidden from altering test assertions to force passing builds.
 - **Git Restrictions:** Child Agents are strictly forbidden from `git commit`, `git push`, `git merge` or modifying branches/history (only `git status` / `git diff` allowed).
 - **PR Protocol:** The Child drafts PR descriptions and commit messages following the repository's `.github/PULL_REQUEST_TEMPLATE.md`, referencing the Parent Story and Subtask IDs, and logs them in Section 4.

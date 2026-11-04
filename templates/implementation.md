@@ -1,10 +1,10 @@
 # IMPLEMENTATION PLAN: [<JIRA-SUBTASK-ID>] <Feature Keyword>
 
-> **Status:** [PLANNED | IN_PROGRESS | BLOCKED | READY_FOR_REVIEW | COMPLETED]
+> **Status:** [PLANNING | READY_TO_IMPLEMENT | IN_PROGRESS | BLOCKED | READY_FOR_REVIEW | CHANGES_REQUESTED | APPROVED | MANUAL_TESTING | COMPLETED]
 > **Target Module:** `{repository}`
 > **Parent Story:** `<JIRA-PARENT-ID>`
 > **Subtask ID:** `<JIRA-SUBTASK-ID>`
-> **Last Updated:** YYYY-MM-DD HH:MM
+> **Last Updated (Europe/Madrid):** YYYY-MM-DD HH:MM
 
 ---
 
@@ -80,8 +80,8 @@
 
 ## 5. Inter-Agent Communication Thread
 
-> 📤 **Parent Orchestrator** `[YYYY-MM-DD HH:MM]`
-> Plan generated and ready for execution. Follow TDD per ADR requirements. Refer to `swagger.yaml` if co-located.
+> 📤 **Parent Orchestrator** `[YYYY-MM-DD HH:MM]` | `Status: PLANNING`
+> Plan drafted and under review. Execution will begin once moved to `READY_TO_IMPLEMENT`.
 
 > 📩 **Child Container** `[YYYY-MM-DD HH:MM]`
-> *Awaiting execution logs or blockers from the child agent...*
+> *Awaiting `READY_TO_IMPLEMENT`. The child agent logs its status transitions here...*
