@@ -40,7 +40,14 @@
 
 ### Applicable ADRs & Governance
 
-- **Mandatory ADRs:** [e.g., ADR-0004: Strict TDD Approach, ADR-0012: UUID v4 for Primary Keys]
+*Filled by the orchestrator after consulting the global ADR repo. Keep this exact format (the Child relies on it; it does not look up ADRs itself).*
+
+## Global ADRs reviewed (repo qida-tech-adr @ <commit>, <date>)
+Apply:
+- ADR-0012 · <title> · Current — <decision and concrete constraint for this task>
+Reviewed, do not apply:
+- ADR-0007 · <title> · Current — <one-line reason>
+
 - **Exceptions / Deviations:** [e.g., None]
 
 ### Use Case 1: [Happy Path Scenario Name]
