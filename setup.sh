@@ -34,8 +34,8 @@ cp "$SCRIPT_DIR/templates/implementation.md" .claude/implementation_template.md
 
 echo "✅ Parent rules configured successfully."
 
-# 3. Setup Child Container Rules for Each Submodule Directory
-echo "🐳 Configuring Child Container Agents..."
+# 3. Setup Implementer Agent Rules for Each Submodule Directory
+echo "🐳 Configuring Implementer Agents..."
 
 for SUBMODULE_DIR in "${CHILD_MODULES[@]}"; do
     if [ -d "$SUBMODULE_DIR" ]; then

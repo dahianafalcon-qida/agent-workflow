@@ -21,7 +21,7 @@
 
 ## 2. Technical Requirements & Tasks
 
-*High-level task checklist. The container agent marks items as completed.*
+*High-level task checklist. The Implementer Agent marks items as completed.*
 
 - [ ] Task 1: Write failing contract/integration tests (TDD - Red Phase)
 - [ ] Task 2: Implement data model / migration / business logic (TDD - Green Phase)
@@ -66,9 +66,9 @@ Reviewed, do not apply:
 
 ---
 
-## 4. Container Agent Execution Log
+## 4. Implementer Agent Execution Log
 
-*Reserved for the execution log updated by the agent inside the DevContainer.*
+*Reserved for the execution log updated by the Implementer Agent.*
 
 ### Last Execution Summary
 
@@ -90,5 +90,5 @@ Reviewed, do not apply:
 > 📤 **Parent Orchestrator** `[YYYY-MM-DD HH:MM]` | `Status: PLANNING`
 > Plan drafted and under review. Execution will begin once moved to `READY_TO_IMPLEMENT`.
 
-> 📩 **Child Container** `[YYYY-MM-DD HH:MM]`
+> 📩 **Implementer Agent** `[YYYY-MM-DD HH:MM]`
 > *Awaiting `READY_TO_IMPLEMENT`. The child agent logs its status transitions here...*

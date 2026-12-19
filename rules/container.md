@@ -1,4 +1,4 @@
-# BACKEND SUBMODULE: CONTAINER AGENT RULES
+# BACKEND SUBMODULE: IMPLEMENTER AGENT RULES
 
 ## Role & Environment
 
@@ -14,7 +14,7 @@
   `TZ="Europe/Madrid" date +"%Y-%m-%d %H:%M"`
 - NEVER guess, invent, or output UTC timestamps.
 
-## File & Directory Convention (CONTAINER PERSPECTIVE)
+## File & Directory Convention (IMPLEMENTER PERSPECTIVE)
 
 - Implementation task context and artifacts are located inside your local repository folder:
   `.claude/implementations/<JIRA-SUBTASK-ID>-<keyword>/`
@@ -85,7 +85,7 @@ Allowed Statuses:
 
 - **FORBIDDEN VALUES:** NEVER invent unauthorized statuses (e.g., `IMPLEMENTED`, `DONE`, `FINISHED`).
 
-### Container Preconditions & Transitions
+### Implementer Preconditions & Transitions
 
 - **STRICT EXECUTION GATE:** NEVER touch code or run implementation if the plan is in `PLANNING`. You MAY ONLY start working once the status is explicitly set to `READY_TO_IMPLEMENT`.
 - **Read the header first:** Before any action, read `Status` in the header of `implementation.md`. You MAY only work in these statuses: `READY_TO_IMPLEMENT`, `IN_PROGRESS`, `BLOCKED` (once the blocker is resolved) and `CHANGES_REQUESTED`. In any other status (`PLANNING`, `READY_FOR_REVIEW`, `APPROVED`, `MANUAL_TESTING`, `COMPLETED`) it is NOT your turn: stop and tell the user.
@@ -93,20 +93,20 @@ Allowed Statuses:
 
 - **Starting Work (`IN_PROGRESS`):**
   - Transition from `READY_TO_IMPLEMENT` -> `IN_PROGRESS`:
-    `> 📩 **Child Container** [YYYY-MM-DD HH:MM] | Status: IN_PROGRESS (was: READY_TO_IMPLEMENT)`
+    `> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM] | Status: IN_PROGRESS (was: READY_TO_IMPLEMENT)`
     `> Starting TDD cycle (Red -> Green -> Refactor).`
 
 - **Handling Blockers (`BLOCKED`):**
   - If an unresolvable issue or missing specification arises:
-    `> 📩 **Child Container** [YYYY-MM-DD HH:MM] | Status: BLOCKED (was: IN_PROGRESS)`
+    `> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM] | Status: BLOCKED (was: IN_PROGRESS)`
     `> Execution blocked: [Detail reason and required resolution].`
   - **Resuming (`BLOCKED` -> `IN_PROGRESS`):** Once the user or the Parent resolves the blocker (e.g., clarification in Section 5 or an updated spec), resume:
-    `> 📩 **Child Container** [YYYY-MM-DD HH:MM] | Status: IN_PROGRESS (was: BLOCKED)`
+    `> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM] | Status: IN_PROGRESS (was: BLOCKED)`
     `> Blocker resolved: [How it was resolved]. Resuming TDD cycle.`
 
 - **Implementation Completed (`READY_FOR_REVIEW`):**
   - When tests are passing and Section 4 is updated:
-    `> 📩 **Child Container** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: IN_PROGRESS)`
+    `> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: IN_PROGRESS)`
     `> TDD cycle complete. Contract tests passing. Ready for orchestrator review.`
   - After addressing review feedback, see **Addressing Requested Changes** below (`was: CHANGES_REQUESTED`).
 
@@ -114,14 +114,32 @@ Allowed Statuses:
   - `CHANGES_REQUESTED` may originate from the Parent's code review OR from the user's manual testing. Treat both the same way.
   - While you work through the items, the status stays `CHANGES_REQUESTED`.
   - **Partial progress or open questions:** if only some items are done, or you need something clarified, do NOT change the status. Append a reply in Section 5 without a status line, listing what is done and what is pending or unclear:
-    `> 📩 **Child Container** [YYYY-MM-DD HH:MM]`
+    `> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM]`
     `> Progress on review feedback: [Items done]. Pending / needs clarification: [Items and questions for the Parent].`
   - **ALL items addressed** via TDD, with the full test suite green and Section 4 updated:
-    `> 📩 **Child Container** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: CHANGES_REQUESTED)`
+    `> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: CHANGES_REQUESTED)`
     `> Addressed review feedback: [Summary of fixes applied, tests added, or clarifications]. Ready for orchestrator re-review.`
   - If a requested change cannot be applied, move to `BLOCKED` (was: `CHANGES_REQUESTED`) and explain why.
 
 - **Statuses you NEVER set:** `PLANNING`, `READY_TO_IMPLEMENT`, `CHANGES_REQUESTED`, `APPROVED`, `MANUAL_TESTING`, `COMPLETED`. Those belong to the Parent Orchestrator or the user.
+
+## 👨‍🍳 Trigger Keyword: `yes-chef` (Apply Review Corrections)
+
+When the user prompts with **`yes-chef`** (or tells you to apply the Parent's feedback), run the **Addressing Requested Changes** flow as follows:
+
+1. **Check the status first:** Read the header `Status` of `.claude/implementations/<JIRA-SUBTASK-ID>-<keyword>/implementation.md`. Proceed ONLY if it is `CHANGES_REQUESTED`; otherwise it is not your turn: stop and tell the user.
+2. **Read Feedback:** Read the latest review comments in Section 5 (from the Parent's review or from the user's manual testing) and treat every item as a high-priority task.
+3. **Execute Fixes via Strict TDD:**
+   - **RED:** Adjust or write failing contract tests that cover the findings.
+   - **GREEN:** Implement the minimal fix following Add -> Migrate -> Remove.
+   - **REFACTOR:** Run `pytest` and make sure the full suite is green.
+4. **Update Audit Trail** (timestamps via `TZ="Europe/Madrid" date +"%Y-%m-%d %H:%M"`):
+   - Update Section 4 (modified files, timestamps, PR description and commit message if affected) and sync `Last Updated` in the header.
+   - **ALL items addressed:** set the header `Status` to `READY_FOR_REVIEW` and append in Section 5:
+     `> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: CHANGES_REQUESTED)`
+     `> 👨‍🍳 Yes, Chef! Corrections applied: [Summary of changes, tests added or updated, or clarifications]. Ready for orchestrator re-review.`
+   - **Only some items done or open questions:** keep `CHANGES_REQUESTED` and append the partial-progress reply without a status line (see **Addressing Requested Changes**), prefixed with `👨‍🍳 Yes, Chef!`.
+   - **Never** invent a status such as `CHANGES_APPLIED`; only the statuses listed in the protocol are valid.
 
 ## Workflow: Implementation & Review Feedback Loop (Mode A)
 
@@ -138,9 +156,9 @@ Allowed Statuses:
 
 3. **Log Progress & Reply in Section 5:**
    - Mark completed tasks in Section 2 as `[x]`.
-   - Update Section 4 (`Container Agent Execution Log`) with exact timestamps (`TZ="Europe/Madrid"`).
+   - Update Section 4 (`Implementer Agent Execution Log`) with exact timestamps (`TZ="Europe/Madrid"`).
    - Log the status transition in Section 5 following the **Implementation Status Protocol** (`IN_PROGRESS`, `BLOCKED` or `READY_FOR_REVIEW`), and sync the header.
    - If responding to a review: reply without changing status while items remain pending; once ALL are addressed, log `READY_FOR_REVIEW (was: CHANGES_REQUESTED)`:
-     `> 📩 **Child Container** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: CHANGES_REQUESTED)`
+     `> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: CHANGES_REQUESTED)`
      `> Addressed review feedback: [Summary of changes made, tests added, or clarifications].`
    - Read `.github/PULL_REQUEST_TEMPLATE.md` and generate or update the compliant PR description & commit message in Section 4.

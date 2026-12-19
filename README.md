@@ -158,10 +158,10 @@ Every planned task is a folder, `.claude/implementations/<JIRA-SUBTASK-ID>-<keyw
 | 1. Context & Scope | Parent | Story, subtask, branch and folder references |
 | 2. Technical Requirements & Tasks | Parent writes, Child ticks `[x]` | Task checklist |
 | 3. Black-Box Use Cases, Test Contracts & Artifacts | Parent | Inputs/outputs, co-located specs, applicable ADRs |
-| 4. Container Agent Execution Log | Child | Execution summary, modified files, step log, PR description & commit message |
+| 4. Implementer Agent Execution Log | Child | Execution summary, modified files, step log, PR description & commit message |
 | 5. Inter-Agent Communication Thread | Both | Status-change audit trail, review feedback and replies, one entry per message |
 
-Paths inside the plan are always repository-relative (container perspective); the Parent uses the `{repository}/` prefix only on the host.
+Paths inside the plan are always repository-relative (Implementer perspective); the Parent uses the `{repository}/` prefix only on the host.
 
 ### Status Lifecycle
 
@@ -212,7 +212,7 @@ The `Status` in the `implementation.md` header is the single source of truth for
 **Audit trail:** every status change is recorded in Section 5 as a PR-style entry, with the previous status:
 
 ```text
-> 📩 **Child Container** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: IN_PROGRESS)
+> 📩 **Implementer Agent** [YYYY-MM-DD HH:MM] | Status: READY_FOR_REVIEW (was: IN_PROGRESS)
 > TDD cycle complete. Contract tests passing. Ready for orchestrator review.
 ```
 
